@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart Student Workspace</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <h1 class="brand">Student Workspace</h1>
+    <input id="search" type="search" placeholder="Search files and notes" aria-label="Search files and notes">
+    <select id="typeFilter" aria-label="Filter by type">
+      <option value="">All types</option>
+      <option value="pdf">PDF</option>
+      <option value="pptx">Slides</option>
+      <option value="img">Images</option>
+      <option value="txt">Text</option>
+    </select>
+    <select id="sortBy" aria-label="Sort files">
+      <option value="name">Name</option>
+      <option value="date">Newest</option>
+      <option value="size">Largest</option>
+    </select>
+    <div class="actions">
+      <button id="btnFolder">Open folder</button>
+      <button id="btnFiles">Add files</button>
+      <button id="btnNewFolder">New folder</button>
+      <button id="btnRoom" class="ghost">Join room</button>
+    </div>
+    <input id="fileInput" type="file" multiple hidden accept=".pdf,.pptx,.jpg,.jpeg,.png,.gif,.webp,.txt,.md">
+    <input id="dirInput" type="file" webkitdirectory multiple hidden>
+  </header>
+
+  <main class="layout">
+    <aside id="explorer" aria-label="File explorer">
+      <div id="tree"></div>
+      <p id="dropHint" class="hint">Drop files or a folder here to add them.</p>
+    </aside>
+
+    <section id="viewer" aria-label="Viewer">
+      <div class="toolbar" id="toolbar" hidden>
+        <span id="fileTitle" class="file-title"></span>
+        <div class="group" id="pager">
+          <button id="prev" aria-label="Previous page">&lsaquo;</button>
+          <span id="pageInfo">1 / 1</span>
+          <button id="next" aria-label="Next page">&rsaquo;</button>
+        </div>
+        <div class="group">
+          <button id="zoomOut" aria-label="Zoom out">&minus;</button>
+          <span id="zoomInfo">100%</span>
+          <button id="zoomIn" aria-label="Zoom in">+</button>
+        </div>
+        <div class="group tools" id="tools">
+          <button data-tool="none" aria-pressed="true">Read</button>
+          <button data-tool="pen" aria-pressed="false">Pen</button>
+          <button data-tool="highlight" class="hl" aria-pressed="false">Highlight</button>
+          <button data-tool="eraser" aria-pressed="false">Eraser</button>
+          <input type="color" id="penColor" value="#d12f4a" aria-label="Pen colour">
+          <button id="undo">Undo</button>
+        </div>
+        <div class="group">
+          <button id="btnQuiz">Make quiz</button>
+          <button id="btnShare">Share to room</button>
+          <button id="btnRename">Rename</button>
+          <button id="btnMove">Move</button>
+          <button id="btnDelete" class="danger">Delete</button>
+        </div>
+      </div>
+
+      <div class="stage" id="stage">
+        <div class="empty" id="empty">
+          <p class="empty-title">Nothing open yet</p>
+          <p>Open a folder or add files, then pick one from the list. PDFs, slides and images open right here.</p>
+        </div>
+        <div class="page" id="page" hidden>
+          <canvas id="base"></canvas>
+          <canvas id="overlay"></canvas>
+        </div>
+        <pre id="textView" hidden></pre>
+      </div>
+    </section>
+
+    <aside id="side" aria-label="Notes and room">
+      <div class="tabs" role="tablist">
+        <button role="tab" id="tabNotes" aria-selected="true">Notes</button>
+        <button role="tab" id="tabRoom" aria-selected="false">Room <span id="roomDot" class="dot"></span></button>
+      </div>
+
+      <div id="panelNotes">
+        <form id="noteForm">
+          <textarea id="noteText" rows="4" placeholder="Write a note about this page"></textarea>
+          <input id="noteTags" placeholder="Tags, separated by commas">
+          <div class="row">
+            <label class="check"><input type="checkbox" id="noteShare"> Share with room</label>
+            <button type="submit" id="noteSave">Save note</button>
+          </div>
+        </form>
+        <div class="row between">
+          <input id="tagFilter" placeholder="Filter by tag">
+          <button id="exportNotes">Export notes</button>
+        </div>
+        <ul id="noteList" class="notes"></ul>
+      </div>
+
+      <div id="panelRoom" hidden>
+        <p id="roomStatus" class="hint">Not connected. Use Join room to study with classmates.</p>
+        <ul id="memberList" class="members"></ul>
+        <ul id="chatList" class="chat"></ul>
+        <form id="chatForm" class="row">
+          <input id="chatText" placeholder="Message the room" autocomplete="off">
+          <button type="submit">Send</button>
+        </form>
+      </div>
+    </aside>
+  </main>
+
+  <dialog id="quizDlg">
+    <form method="dialog" class="dlg">
+      <h2 id="quizTitle">Quiz</h2>
+      <div id="quizBody"></div>
+      <div class="row between"><span id="quizScore" class="hint"></span><button value="close">Close</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="roomDlg">
+    <form id="roomForm" class="dlg">
+      <h2>Join a room</h2>
+      <p class="hint">Everyone who enters the same code shares notes, chat and files. Run the server with <code>npm start</code>.</p>
+      <label>Your name <input id="roomName" required maxlength="30"></label>
+      <label>Room code <input id="roomCode" required maxlength="40" placeholder="e.g. cs101-group-4"></label>
+      <label>Server <input id="roomServer" required></label>
+      <div class="row between"><button type="button" id="roomCancel" class="ghost">Cancel</button><button type="submit">Join</button></div>
+    </form>
+  </dialog>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
